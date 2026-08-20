@@ -1,8 +1,8 @@
 from dotenv import load_dotenv
+load_dotenv()
 
 from app.core.redis import reset_online
 
-load_dotenv()
 from datetime import datetime
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
