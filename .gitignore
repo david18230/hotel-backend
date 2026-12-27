@@ -1,0 +1,41 @@
+# Секреты
+.env
+.env.local
+
+# Виртуальное окружение
+.venv/
+venv/
+env/
+
+# Python кэш
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Логи
+logs/
+*.log
+app.json
+
+# Тесты
+.pytest_cache/
+.coverage
+htmlcov/
+
+# macOS
+.DS_Store
+
+# Docker (опционально, можно не игнорировать)
+# Dockerfile
+# docker-compose.yml
+# .dockerignore
+
+# Данные и фронтенд (если не нужны в git)
+frontend/
+scripts/news.json

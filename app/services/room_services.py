@@ -1,9 +1,10 @@
 from datetime import date
-from sqlalchemy import select, func
+from sqlalchemy import select, func, exists
 from sqlalchemy.ext.asyncio import AsyncSession
 import json
 from app.core.redis import get_cache, set_cache, redis_client, delete_pattern, exists_key
 from app.models.models import Room, Booking
+from app.schemas import room
 from app.schemas.room import RoomResponse
 class RoomService:
     @staticmethod
@@ -84,9 +85,13 @@ class RoomService:
             if capacity is not None:
                 filtered_room = filtered_room.where(Room.capacity >= capacity)
             if date_in is not None and date_out is not None:
-                busy_rooms = select(Booking.room_id).where(Booking.date_in < date_out,
-                    Booking.date_out > date_in, Booking.status != "cancelled")
-                filtered_room = filtered_room.where(Room.id.not_in(busy_rooms))
+                busy_rooms = exists().where(
+        Booking.room_id == Room.id,
+        Booking.date_in < date_out,
+        Booking.date_out > date_in,
+        Booking.status != "cancelled",
+        )
+                filtered_room = filtered_room.where(~busy_rooms)
             total = filtered_room.with_only_columns(func.count(Room.id)).order_by(None)
             page = offset // limit + 1
             total_rooms = (await db.execute(total)).scalar()

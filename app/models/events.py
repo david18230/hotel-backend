@@ -28,6 +28,7 @@ def log_info(mapper, connection, target):
           f"даты: {target.date_in} - {target.date_out}\n"
           f"Цена: {target.total_price}\n")
 
+
 @event.listens_for(Room, "after_insert")
 def log_room(mapper, connection, target):
     logger.info(f"Создана комната: #{target.id}\n"

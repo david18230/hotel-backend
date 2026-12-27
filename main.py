@@ -1,8 +1,10 @@
+import os
+
 from dotenv import load_dotenv
 load_dotenv()
 
 from app.core.redis import reset_online
-
+from app.models import events
 from datetime import datetime
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
@@ -34,6 +36,8 @@ async def lifespan(app: FastAPI):
         await engine.dispose()
 
 app = FastAPI(lifespan = lifespan)
+
+origins = os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
 
 @app.exception_handler(404)
 async def error_404(request, exc):
@@ -69,7 +73,7 @@ async def root():
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins = ["http://localhost:5173"],
+    allow_origins = origins,
     allow_methods=["*"],
     allow_headers=["*"],
     allow_credentials=True,

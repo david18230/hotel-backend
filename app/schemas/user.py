@@ -7,7 +7,8 @@ class UserCreate(BaseModel):
     full_name: str = Field(min_length = 2, pattern = r"^[а-яА-ЯёЁa-zA-Z\s-]+$",
                            json_schema_extra = {"example": "Иван Иванов"}, description = "Полное имя")
     phone: str = Field(json_schema_extra = {"example": "+79991234567"}, description = "Номер телефона")
-    email: str = Field(json_schema_extra = {"example": "ivan@gmail.com"}, description = "Электронная почта")
+    email: str = Field(json_schema_extra = {"example": "ivan@gmail.com"}, description = "Электронная почта",
+    pattern = r"^[a-z0-9]+@(gmail\.com|mail\.ru|rambler\.ru|yandex\.ru|yahoo\.com|outlook\.com|icloud\.com)$")
     password: str = Field(min_length = 6, description = "Пароль минимум 6 символов")
 
 class UserLogin(BaseModel):

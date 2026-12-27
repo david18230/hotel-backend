@@ -20,8 +20,8 @@ class BookingUpdate(BaseModel):
 
 class BookingResponse(BaseModel):
     id: int
-    user_id: int
-    room_id: int
+    user_name: str | None = None
+    room_number:str | None = None
     date_in: date
     date_out: date
     guest_count: int

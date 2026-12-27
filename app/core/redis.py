@@ -41,3 +41,15 @@ async def add_booking_to_rating(room_id):
 
 async def reset_online():
     await redis_client.set("online_users", 0)
+
+async def add_to_stream(stream_name: str, data: dict):
+    return redis_client.xadd(stream_name, data)
+
+async def read_stream(stream_name: str, last_id: str = "0"):
+    return redis_client.xread({stream_name: last_id}, count = 10)
+
+async def delete_keys(*keys):
+    async with redis_client.pipeline() as pipe:
+        for key in keys:
+            pipe.delete(key)
+        await pipe.execute()

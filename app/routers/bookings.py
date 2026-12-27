@@ -3,9 +3,10 @@ from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.dependencies import get_current_user
 from app.core.redis import add_booking_to_rating, is_rate_limited
+from app.exceptions import RoomNotFound
 from app.schemas.booking import BookingCreate, BookingUpdate, BookingResponse
 from app.services.booking_services import BookingService
-from app.services.notifications import send_booking_notification
+from app.services.notifications import NotificationFactory
 from app.services.room_services import RoomService
 from database import get_db
 router = APIRouter(prefix="/bookings", tags=["Bookings"])
@@ -25,10 +26,14 @@ async def create_booking(background_tasks: BackgroundTasks, data:BookingCreate,
     if data.guest_count > room.capacity:
         raise HTTPException(status_code = 400, detail = "Количество гостей больше вместимости номера")
     data.user_id = current_user.id
-    booking = await BookingService.create_booking(db, data)
+    try:
+        booking = await BookingService.create_booking(db, data)
+    except RoomNotFound:
+        raise HTTPException(404, "Комната не найдена")
     if booking is False: raise HTTPException(409, "Номер занят на эти даты")
     if booking is None: raise HTTPException(404, "Не удалось создать бронь")
-    background_tasks.add_task(send_booking_notification, booking.id, booking.user_id)
+    notification = NotificationFactory.create("booking", booking_id = booking.id, user_id = booking.user.id)
+    background_tasks.add_task(notification.send)
     return BookingResponse.model_validate(booking)
 
 @router.delete("/delete/{booking_id}", operation_id = "delete_booking", summary = "Удалить бронь")

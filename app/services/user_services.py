@@ -3,6 +3,8 @@ from http.client import HTTPException
 from loguru import logger
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.redis import exists_key, get_cache, set_cache, redis_client
 from app.core.security import hash_password, verify_password, validate_password_strength
 from app.models.enums import UserRole
 from app.models.models import User
@@ -46,11 +48,18 @@ class UserService:
         user = result.scalar_one_or_none()
         await db.delete(user)
         await db.commit()
+        await redis_client.delete("users:all")
         return user
     @staticmethod
     async def get_all(db: AsyncSession):
+        if await exists_key("users:all"):
+            cached = await get_cache("users:all")
+            return json.loads(cached)
         result = await db.execute(select(User))
-        return result.scalars().all()
+        users = result.scalars().all()
+        users_data = [UserResponse.model_validate(u).model_dump(mode="json") for u in users]
+        await set_cache("users:all", json.dumps(users_data), ttl = 60)
+        return users_data
     @staticmethod
     async def update_user(db: AsyncSession, user_id: int, data):
         result = await db.execute(select(User).where(User.id == user_id))
@@ -68,6 +77,7 @@ class UserService:
         if data.password != None:
             user.hashed_password = hash_password(data.password)
         await db.commit()
+        await redis_client.delete("users:all")
         await db.refresh(user)
         return user
 

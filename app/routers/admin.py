@@ -9,7 +9,7 @@ from app.schemas.booking import BookingResponse
 from app.schemas.promocodes import PromocodeCreate
 from app.schemas.room import RoomCreate, RoomUpdate
 from app.services.booking_services import BookingService
-from app.services.notifications import send_payment_congirmation
+from app.services.notifications import NotificationFactory
 from app.services.promocode_service import PromoCodeService
 from app.services.room_services import RoomService
 from app.services.user_services import UserService
@@ -96,7 +96,8 @@ async def pay_booking(background_tasks: BackgroundTasks, booking_id: int,
     if booking is None: raise HTTPException(404, "Бронь не найдена")
     if booking is False:
         raise HTTPException(400, "Нельзя оплатить эту бронь")
-    background_tasks.add_task(send_payment_congirmation, booking.id, booking.user_id)
+    notification = NotificationFactory.create("payment", booking_id = booking.id, user_id = booking.user_id)
+    background_tasks.add_task(notification.send)
     return BookingResponse.model_validate(booking)
 @router.post("/promocode")
 async def create_promocode(data: PromocodeCreate,

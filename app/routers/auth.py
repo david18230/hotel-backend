@@ -5,7 +5,7 @@ from app.core import redis
 from app.core.redis import is_rate_limited, incr_online, decr_online
 from app.core.security import create_access_token, validate_password_strength, ACCESS_TOKEN_EXPIRE_MINUTES
 from app.schemas.user import UserCreate, UserLogin, UserResponse
-from app.services.notifications import send_welcome_notification
+from app.services.notifications import NotificationFactory
 from app.services.user_services import UserService
 from database import get_db
 import re
@@ -22,7 +22,8 @@ async def register(background_tasks: BackgroundTasks, data: UserCreate,  db: Asy
         "sub": str(result.id),
         "role": result.role
     })
-    background_tasks.add_task(send_welcome_notification,result.id, result.email)
+    notification = NotificationFactory.create("welcome", user_id = result.id, email = result.email)
+    background_tasks.add_task(notification.send)
     return {
         "access_token": token,
         "token_type": "bearer",
